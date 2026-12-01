@@ -120,6 +120,7 @@ class PutObject_Test(unittest.TestCase):
                     'STDOUT_SINGLELINE',
                     f'upload: ./{put_filename} to s3://{self.bucket_name}/{put_filename}')
             command.assert_command(f'iget {self.bucket_irods_path}/{put_filename} {get_filename}')
+
             command.assert_command(f'diff -q {put_filename} {get_filename}')
 
         finally:
@@ -150,6 +151,7 @@ class PutObject_Test(unittest.TestCase):
                         'STDOUT',
                         f'upload: ./{put_filename} to s3://{self.bucket_name}/{put_filename}')
                     command.assert_command(['iget', '/'.join([self.bucket_irods_path, put_filename]), get_filename])
+
                     command.assert_command(['diff', '-q', put_filename, get_filename])
 
                 finally:
@@ -203,6 +205,7 @@ class PutObject_Test(unittest.TestCase):
                     'STDOUT_SINGLELINE',
                     f'upload: ./{put_filename} to s3://{self.bucket_name}/{put_directory}/{put_filename}')
             command.assert_command(f'iget {self.bucket_irods_path}/{put_directory}/{put_filename} {get_filename}')
+
             command.assert_command(f'diff -q {put_filename} {get_filename}')
 
         finally:

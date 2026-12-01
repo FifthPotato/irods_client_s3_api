@@ -9,7 +9,19 @@ rods' | iinit
 
 cp ~/.irods/irods_environment.json ~/.irods/irods_environment.json.rods
 
-# Remove the rodsadmin client environment so that the rodsuser client environment can be created.
+# Remove the rodsadmin client environment so that the next client environment can be created.
+iexit -f
+rm ~/.irods/irods_environment.json
+
+# Create an iRODS client environment for the anonymous user for use in the tests.
+echo 'irods-catalog-provider
+1247
+anonymous
+tempZone' | iinit
+
+cp ~/.irods/irods_environment.json ~/.irods/irods_environment.json.anonymous
+
+# Remove the rodsadmin client environment so that the next client environment can be created.
 iexit -f
 rm ~/.irods/irods_environment.json
 

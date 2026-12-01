@@ -38,6 +38,13 @@ if [ -f ${unattended_install_file} ]; then
     sudo -H -u irods bash -c "iadmin mkuser alice rodsuser"
     sudo -H -u irods bash -c "iadmin moduser alice password apass"
 
+    # Create anonymous user in iRODS
+    sudo -H -u irods bash -c "iadmin mkuser anonymous rodsuser"
+
+    # Create a collection the anonymous user can access
+    sudo -H -u irods bash -c "imkdir /tempZone/home/anonymous"
+    sudo -H -u irods bash -c "ichmod own anonymous /tempZone/home/anonymous"
+
     #### Create newResc resource in iRODS ####
     sudo -H -u irods bash -c "iadmin mkresc newResc unixfilesystem `hostname`:/tmp/newRescVault"
 

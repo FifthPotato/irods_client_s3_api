@@ -5,7 +5,7 @@ import random
 import subprocess as sp
 from typing import Optional
 
-from . import execute
+from . import execute, command
 
 def touch_file(filename, access_level=None, user='rods', contents: Optional[bytes] = None):
     if contents is None:
@@ -118,3 +118,14 @@ def execute_irods_command_as_user(cmd, host, port, username, zonename, password,
     print('before iinit')
     execute.execute_command('iinit', input=original_password)
     print('after iinit')
+
+def switch_client_user(username, password=None):
+    client_environment_file = "/root/.irods/irods_environment.json"
+    new_client_environment_file = f"/root/.irods/irods_environment.json.{username}"
+    command.assert_command(['iexit'])
+    command.assert_command(['cp', new_client_environment_file, client_environment_file])
+    if password:
+        command.assert_command(['iinit'], 'STDOUT', "Enter your current iRODS password", input=password)
+    else:
+        # No password implies the anonymous account
+        command.assert_command(['iinit'], 'STDOUT', "Connecting as anonymous")

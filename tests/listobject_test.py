@@ -10,15 +10,6 @@ import unittest
 from host_port import s3_api_host_port
 from libs import command, utility
 
-
-def switch_client_user(username, password):
-    client_environment_file = "/root/.irods/irods_environment.json"
-    new_client_environment_file = f"/root/.irods/irods_environment.json.{username}"
-    command.assert_command(['iexit'])
-    command.assert_command(['cp', new_client_environment_file, client_environment_file])
-    command.assert_command(['iinit'], 'STDOUT', "Enter your current iRODS password", input=password)
-
-
 class ListObject_Test(unittest.TestCase):
 
     # ======== Construction, setUp, tearDown =========
@@ -357,7 +348,7 @@ class ListObject_with_Multiple_Replicas_Test(unittest.TestCase):
 
         # Switch to the rodsadmin user. To avoid switching back and forth, these tests will be run as the rodsadmin
         # user so that we can precisely manipulate replica information without moving data or sleeping.
-        switch_client_user("rods", "rods")
+        utility.switch_client_user("rods", "rods")
 
         # Create some test resources to which the data object created above can be replicated.
         resc_host = 'irods-catalog-provider'
@@ -384,17 +375,17 @@ class ListObject_with_Multiple_Replicas_Test(unittest.TestCase):
     @classmethod
     def tearDownClass(self):
         # Switch to the rodsuser and remove the test data.
-        switch_client_user("alice", "apass")
+        utility.switch_client_user("alice", "apass")
         command.assert_command(['rm', '-f', self.put_filename])
         command.assert_command(['irm', '-rf', self.collection_path])
 
         # Remove the test resources.
-        switch_client_user("rods", "rods")
+        utility.switch_client_user("rods", "rods")
         for resc in self.test_resources:
             command.assert_command(['iadmin', 'rmresc', resc])
 
         # Switch back to the rodsuser because the other tests expect to be the rodsuser.
-        switch_client_user("alice", "apass")
+        utility.switch_client_user("alice", "apass")
 
     def do_test(self, replica_info, index_of_expected_replica, case_name=None):
         """Assert that the replica information provided results in the expected listing from various S3 clients.

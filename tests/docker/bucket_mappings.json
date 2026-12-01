@@ -19,5 +19,11 @@
             "mode": "s3_key",
             "config_file": "/user_mappings.json"
         }
+    },
+    "anonymous-bucket": {
+        "path": "/tempZone/home/anonymous",
+        "user_mapping": {
+            "mode": "anonymous"
+        }
     }
 }

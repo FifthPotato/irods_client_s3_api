@@ -70,39 +70,41 @@ class ListBuckets_Test(unittest.TestCase):
         _,out,_ = command.assert_command(f'iquest "%s" "select COLL_CREATE_TIME where COLL_NAME = \'{self.bucket_irods_path_alice_bucket2}\'"', 'STDOUT')
         alice_bucket2_create_time = datetime.fromtimestamp(int(out))
 
-        # rods can read all three buckets 
+        # rods can read all four buckets
         list_buckets_result = self.client_rods.list_buckets()
         print(list_buckets_result)
         self.assertEqual(list_buckets_result['ResponseMetadata']['HTTPStatusCode'], 200)
         self.assert_bucket_in_list_bucket_result(list_buckets_result, 'alice-bucket', alice_bucket_create_time)
         self.assert_bucket_in_list_bucket_result(list_buckets_result, 'alice-bucket2', alice_bucket2_create_time)
         self.assert_bucket_in_list_bucket_result(list_buckets_result, 'test-bucket')
+        self.assert_bucket_in_list_bucket_result(list_buckets_result, 'anonymous-bucket')
 
-        # alice can read only the two alice buckets 
+        # alice can read only the two alice buckets, plus the anonymous bucket
         list_buckets_result = self.client_alice.list_buckets()
         print(list_buckets_result)
         self.assertEqual(list_buckets_result['ResponseMetadata']['HTTPStatusCode'], 200)
-        self.assertEqual(len(list_buckets_result['Buckets']), 2)
+        self.assertEqual(len(list_buckets_result['Buckets']), 3)
         self.assert_bucket_in_list_bucket_result(list_buckets_result, 'alice-bucket', alice_bucket_create_time)
         self.assert_bucket_in_list_bucket_result(list_buckets_result, 'alice-bucket2', alice_bucket2_create_time)
+        self.assert_bucket_in_list_bucket_result(list_buckets_result, 'anonymous-bucket')
 
     def test_aws_list_bucket(self):
 
-        # rods can read all three buckets 
+        # rods can read all four buckets
         command.assert_command(f'aws --profile s3_api_rods --endpoint-url {self.s3_api_url} s3 ls s3://',
-                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'test-bucket'])
+                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'test-bucket', 'anonymous-bucket'])
 
-        # alice can read only the two alice buckets 
+        # alice can read only the two alice buckets, plus the anonymous bucket
         command.assert_command(f'aws --profile s3_api_alice --endpoint-url {self.s3_api_url} s3 ls s3://',
-                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2'])
+                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'anonymous-bucket'])
 
     def test_mc_list_bucket(self):
 
-        # rods can read all three buckets 
+        # rods can read all four buckets
         # mc ls s3-api-alice
         command.assert_command(f'mc ls s3-api-rods',
-                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'test-bucket'])
+                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'test-bucket', 'anonymous-bucket'])
 
-        # alice can read only the two alice buckets 
+        # alice can read only the two alice buckets, plus the anonymous bucket
         command.assert_command(f'mc ls s3-api-alice',
-                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2'])
+                'STDOUT_MULTILINE', ['alice-bucket', 'alice-bucket2', 'anonymous-bucket'])
