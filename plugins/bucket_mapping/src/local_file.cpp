@@ -117,11 +117,11 @@ namespace
 	{
 		spdlog::debug("{}: Validating configuration file. {}", __func__, _config);
 
-        namespace jsonschema = jsoncons::jsonschema;
+		namespace jsonschema = jsoncons::jsonschema;
 
-        const auto config = jsoncons::json::parse(_config);
+		const auto config = jsoncons::json::parse(_config);
 
-        auto schema = jsoncons::json::parse(R"(
+		auto schema = jsoncons::json::parse(R"(
         {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "$id": "https://schemas.irods.org/irods-s3-api/bucket-mapping-plugin-config.json",
@@ -180,21 +180,21 @@ namespace
           "additionalProperties": false
         }
         )");
-        const auto compiled = jsonschema::make_json_schema(std::move(schema));
+		const auto compiled = jsonschema::make_json_schema(std::move(schema));
 
-        jsoncons::json_decoder<jsoncons::ojson> decoder;
-        compiled.validate(config, decoder);
-        const auto json_result = decoder.get_result();
+		jsoncons::json_decoder<jsoncons::ojson> decoder;
+		compiled.validate(config, decoder);
+		const auto json_result = decoder.get_result();
 
-        if (!json_result.empty()) {
-            std::ostringstream out;
-            out << pretty_print(json_result);
-            spdlog::error("{}: Configuration failed validation: {}", __func__, out.str());
-            return false;
-        }
+		if (!json_result.empty()) {
+			std::ostringstream out;
+			out << pretty_print(json_result);
+			spdlog::error("{}: Configuration failed validation: {}", __func__, out.str());
+			return false;
+		}
 
-        spdlog::debug("{}: Configuration passed validation.", __func__);
-        return true;
+		spdlog::debug("{}: Configuration passed validation.", __func__);
+		return true;
 	} // is_bucket_mapping_config_valid
 
 	auto load_bucket_mapping() -> void
@@ -459,9 +459,14 @@ namespace
 			result << '\n';
 		}
 
-        auto it_proxy_headers = auth_json["headers"].items();
+		auto it_proxy_headers = auth_json["headers"].items();
 		// Hashed Payload
-		if (auto req = std::find_if(it_proxy_headers.begin(), it_proxy_headers.end(), [](const auto& entry) { return to_lower(entry.key()) == "x-amz-content-sha256";}); req != it_proxy_headers.end()) {
+		if (auto req = std::find_if(
+				it_proxy_headers.begin(),
+				it_proxy_headers.end(),
+				[](const auto& entry) { return to_lower(entry.key()) == "x-amz-content-sha256"; });
+		    req != it_proxy_headers.end())
+		{
 			result << req.value().get<std::string>();
 		}
 		else {
@@ -543,7 +548,7 @@ namespace
 		const auto authorization_iter = headers.find("Authorization");
 		if (headers.end() == authorization_iter) {
 			// If there is no Authorization header in the parsed message, we may be dealing with a presigned URL.
-			const auto& params = auth_json["params"];
+			const auto& params = auth_json["url_params"];
 
 			// The Credential parameter contains the information normally included in the Authorization header.
 			const auto credentials_iter = params.find("X-Amz-Credential");
@@ -610,7 +615,19 @@ namespace
 
 			boost::split(signed_headers, auth_fields[1], boost::is_any_of(";"));
 
-			signature_timestamp = headers.at("X-Amz-Date");
+			auto it_proxy_headers_date = headers.items();
+			if (auto req = std::find_if(
+					it_proxy_headers_date.begin(),
+					it_proxy_headers_date.end(),
+					[](const auto& entry) { return to_lower(entry.key()) == "x-amz-date"; });
+			    req != it_proxy_headers_date.end())
+			{
+				signature_timestamp = req.value().get<std::string>();
+			}
+			else {
+				spdlog::debug("No X-Amz-Date header found.");
+				return std::nullopt;
+			}
 		}
 
 		const auto& access_key_id = credential_fields[0];

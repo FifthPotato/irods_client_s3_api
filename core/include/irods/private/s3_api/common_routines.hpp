@@ -92,7 +92,7 @@ namespace irods::s3::api::common_routines
 				 url.params().end(),
 				 nlohmann::json{},
 				 [](auto&& acc, const std::decay_t<decltype(url.params())>::value_type& val) {
-					 acc[val.key] = val.has_value ? val.value : nullptr;
+					 acc[val.key] = val.has_value ? nlohmann::json(val.value) : nlohmann::json(nullptr);
 					 return std::move(acc);
 				 })},
 			{"url_segments",

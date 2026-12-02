@@ -82,7 +82,10 @@ void irods::s3::actions::handle_abortmultipartupload(
 	namespace part_shmem = irods::s3::api::multipart_global_state;
 
 	beast::http::response<beast::http::empty_body> response;
-	response.result(beast::http::status::ok);
+
+	// Required, or the official CLI is unhappy
+	response.set("X-Amz-Request-Id", boost::uuids::to_string(boost::uuids::random_generator()()));
+	response.result(beast::http::status::no_content);
 
 	auto [bucket, username] = irods::s3::resolve_bucket_and_auth(
 		url.segments(), irods::s3::api::common_routines::make_auth_json(url, empty_body_parser));

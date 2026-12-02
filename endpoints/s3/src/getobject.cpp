@@ -38,6 +38,9 @@
 #  include <irods/irods_auth_constants.hpp> // For AUTH_PASSWORD_KEY.
 #endif // IRODS_DEV_PACKAGE_IS_AT_LEAST_IRODS_5
 
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <boost/uuid/uuid_generators.hpp>
 #include <boost/stacktrace.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
@@ -94,6 +97,9 @@ void irods::s3::actions::handle_getobject(
 	using json_pointer = nlohmann::json::json_pointer;
 
 	beast::http::response<beast::http::empty_body> response;
+
+	// Required, or the official CLI is unhappy
+	response.set("X-Amz-Request-Id", boost::uuids::to_string(boost::uuids::random_generator()()));
 
 	// TODO(#201): Implement If-Modified-Since for GetObject
 	if (const auto if_modified_since_header = parser.get().find("If-Modified-Since");
@@ -223,6 +229,9 @@ void irods::s3::actions::handle_getobject(
 			auto md5 =
 				irods::experimental::filesystem::client::data_object_checksum(*(persistent_data_ptr->conn_ptr), path);
 			persistent_data_ptr->response.insert("Content-MD5", md5);
+
+			// Set ETag to path
+			persistent_data_ptr->response.insert("ETag", path.c_str());
 
 			// Get the last write time and set the Last-Mofified header
 			auto last_write_time__time_point =

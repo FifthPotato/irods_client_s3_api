@@ -31,6 +31,9 @@
 #include <irods/query_builder.hpp>
 #include <irods/rodsErrorTable.h>
 
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <boost/uuid/uuid_generators.hpp>
 #include <boost/stacktrace.hpp>
 
 namespace asio = boost::asio;
@@ -44,6 +47,9 @@ void irods::s3::actions::handle_deleteobject(
 	const boost::urls::url_view& url)
 {
 	beast::http::response<beast::http::empty_body> response;
+
+	// Required, or the official CLI is unhappy
+	response.set("X-Amz-Request-Id", boost::uuids::to_string(boost::uuids::random_generator()()));
 
 	// Permission verification stuff should go roughly here.
 
@@ -92,7 +98,7 @@ void irods::s3::actions::handle_deleteobject(
 		if (fs::client::is_collection(status)) {
 			if (fs::client::remove_all(conn, path, fs::remove_options::no_trash) >= 0) {
 				logging::debug("{}: Remove [{}] (collection) successful", __func__, path.c_str());
-				response.result(beast::http::status::ok);
+				response.result(beast::http::status::no_content);
 			}
 			else {
 				response.result(beast::http::status::forbidden);
@@ -101,7 +107,7 @@ void irods::s3::actions::handle_deleteobject(
 		else {
 			if (fs::client::remove(conn, path, fs::remove_options::no_trash)) {
 				logging::debug("{}: Remove [{}] (object) successful", __func__, path.c_str());
-				response.result(beast::http::status::ok);
+				response.result(beast::http::status::no_content);
 			}
 			else {
 				response.result(beast::http::status::forbidden);

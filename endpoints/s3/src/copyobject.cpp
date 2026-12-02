@@ -28,13 +28,15 @@ void irods::s3::actions::handle_copyobject(
 {
 	beast::http::response<beast::http::empty_body> response;
 
-	auto [source_bucket, source_username] = irods::s3::resolve_bucket_and_auth(
-		url.segments(), irods::s3::api::common_routines::make_auth_json(url, parser));
+	auto url2 = boost::urls::url(parser.get()["x-amz-copy-source"]);
+
+	auto source_bucket = irods::s3::resolve_bucket(url2.segments());
 	auto [dest_bucket, dest_username] = irods::s3::resolve_bucket_and_auth(
 		url.segments(), irods::s3::api::common_routines::make_auth_json(url, parser));
 
-	// Both auths should succeed.
-	if (!source_username || !dest_username) {
+	// Clients only sign requests bound for the destination bucket.
+	// Thus, only auth against the destination bucket.
+	if (!dest_username) {
 		response.result(beast::http::status::forbidden);
 		logging::debug("{}: returned [{}]", __func__, response.reason());
 		session_ptr->send(std::move(response));
@@ -60,11 +62,10 @@ void irods::s3::actions::handle_copyobject(
 		return;
 	}
 
-	auto url2 = boost::urls::url(parser.get()["x-amz-copy-source"]);
 	source_path = irods::s3::finish_path(source_bucket.value(), url2.segments());
 	destination_path = irods::s3::finish_path(dest_bucket.value(), url.segments());
 
-	auto conn = irods::get_connection(*source_username);
+	auto conn = irods::get_connection(*dest_username);
 
 	try {
 #if IRODS_VERSION_INTEGER < 4003002
