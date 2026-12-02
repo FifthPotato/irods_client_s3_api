@@ -117,37 +117,84 @@ namespace
 	{
 		spdlog::debug("{}: Validating configuration file. {}", __func__, _config);
 
-		return true;
-		/*
-		        namespace jsonschema = jsoncons::jsonschema;
+        namespace jsonschema = jsoncons::jsonschema;
 
-		        const auto config = jsoncons::json::parse(_config);
+        const auto config = jsoncons::json::parse(_config);
 
-		        auto schema = jsoncons::json::parse(R"({
-		    "$schema": "https://json-schema.org/draft/2020-12/schema",
-		    "$id": "https://schemas.irods.org/irods-s3-api/bucket-mapping-plugin-config.json",
-		    "type": "object",
-		    "patternProperties": {
-		        "^.+$": {"type": "string"}
-		    },
-		    "additionalProperties": false
-		})");
-		        const auto compiled = jsonschema::make_json_schema(std::move(schema));
+        auto schema = jsoncons::json::parse(R"(
+        {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "$id": "https://schemas.irods.org/irods-s3-api/bucket-mapping-plugin-config.json",
+          "type": "object",
+          "patternProperties": {
+            "^[a-z0-9][-a-z0-9.]+[a-z0-9]$": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "user_mapping": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "anonymous",
+                        "s3_key"
+                      ]
+                    },
+                    "config_file": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ],
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "anonymous"
+                      }
+                    }
+                  },
+                  "then": {
+                    "not": {
+                      "required": [
+                        "config_file"
+                      ]
+                    }
+                  },
+                  "else": {
+                    "required": [
+                      "config_file"
+                    ]
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "path",
+                "user_mapping"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+        )");
+        const auto compiled = jsonschema::make_json_schema(std::move(schema));
 
-		        jsoncons::json_decoder<jsoncons::ojson> decoder;
-		        compiled.validate(config, decoder);
-		        const auto json_result = decoder.get_result();
+        jsoncons::json_decoder<jsoncons::ojson> decoder;
+        compiled.validate(config, decoder);
+        const auto json_result = decoder.get_result();
 
-		        if (!json_result.empty()) {
-		            std::ostringstream out;
-		            out << pretty_print(json_result);
-		            spdlog::error("{}: Configuration failed validation: {}", __func__, out.str());
-		            return false;
-		        }
+        if (!json_result.empty()) {
+            std::ostringstream out;
+            out << pretty_print(json_result);
+            spdlog::error("{}: Configuration failed validation: {}", __func__, out.str());
+            return false;
+        }
 
-		        spdlog::debug("{}: Configuration passed validation.", __func__);
-		        return true;
-		*/
+        spdlog::debug("{}: Configuration passed validation.", __func__);
+        return true;
 	} // is_bucket_mapping_config_valid
 
 	auto load_bucket_mapping() -> void
