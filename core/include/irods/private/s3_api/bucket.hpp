@@ -1,10 +1,10 @@
 #ifndef IRODS_S3_API_BUCKET_HPP
 #define IRODS_S3_API_BUCKET_HPP
 
+#include <irods/filesystem.hpp>
+
 #include <boost/url.hpp>
 #include <nlohmann/json.hpp>
-
-#include <irods/filesystem.hpp>
 
 #include <utility>
 

@@ -119,6 +119,10 @@ def execute_irods_command_as_user(cmd, host, port, username, zonename, password,
     execute.execute_command('iinit', input=original_password)
     print('after iinit')
 
+# Overwrites root's iRODS environment file with that of username's.
+# This makes the following iRODS requests act as username instead of the previous user.
+# password must be supplied for authentication.
+# If password is not supplied, it's presumed to be the anonymous account.
 def switch_client_user(username, password=None):
     client_environment_file = "/root/.irods/irods_environment.json"
     new_client_environment_file = f"/root/.irods/irods_environment.json.{username}"

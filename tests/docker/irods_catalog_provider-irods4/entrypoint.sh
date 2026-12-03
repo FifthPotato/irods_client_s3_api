@@ -69,7 +69,6 @@ apass' | iinit"
 
     rm ${setup_input_file}
 
-
     su irods -c 'bash -c "/var/lib/irods/irodsctl stop"'
 fi
 
