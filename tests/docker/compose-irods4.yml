@@ -13,7 +13,7 @@ services:
             context: irods_catalog_provider-irods4
         shm_size: 500mb
         healthcheck:
-            test: ils || exit 1
+            test: 'pgrep -f -- "^\\./irodsServer -u$" && ils'
             start_period: 20s
             interval: 10s
             timeout: 10s
