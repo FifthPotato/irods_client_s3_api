@@ -45,6 +45,11 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
 
+#include <fmt/format.h>
+#if __has_include(<fmt/ranges.h>)
+#  include <fmt/ranges.h>
+#endif
+
 #include <ios>
 
 namespace asio = boost::asio;
@@ -225,6 +230,10 @@ void irods::s3::actions::handle_getobject(
 			std::string length_field = std::to_string(content_length);
 			persistent_data_ptr->response.insert(beast::http::field::content_length, length_field);
 
+			// Set the Content-Range header
+			std::string content_range = fmt::format("bytes {}-{}/{}", range_start, range_end, file_size);
+			persistent_data_ptr->response.insert(beast::http::field::content_range, content_range);
+
 			// Get the file MD5 and set the Content-MD5 header
 			auto md5 =
 				irods::experimental::filesystem::client::data_object_checksum(*(persistent_data_ptr->conn_ptr), path);
@@ -263,7 +272,7 @@ void irods::s3::actions::handle_getobject(
 			}
 
 			// set the response to ok
-			persistent_data_ptr->response.result(beast::http::status::ok);
+			persistent_data_ptr->response.result(beast::http::status::partial_content);
 
 			read_from_irods_send_to_client(
 				session_ptr, persistent_data_ptr, range_start, range_end, offset, write_buffer_size, __func__);

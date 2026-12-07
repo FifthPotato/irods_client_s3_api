@@ -545,8 +545,14 @@ namespace
 		spdlog::debug("auth_json: {}", auth_json.dump());
 
 		const auto& headers = auth_json["headers"];
-		const auto authorization_iter = headers.find("Authorization");
-		if (headers.end() == authorization_iter) {
+
+		auto it_proxy_headers_auth = headers.items();
+		auto authorization_iter =
+			std::find_if(it_proxy_headers_auth.begin(), it_proxy_headers_auth.end(), [](const auto& entry) {
+				return to_lower(entry.key()) == "authorization";
+			});
+
+		if (it_proxy_headers_auth.end() == authorization_iter) {
 			// If there is no Authorization header in the parsed message, we may be dealing with a presigned URL.
 			const auto& params = auth_json["url_params"];
 

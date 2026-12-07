@@ -74,6 +74,9 @@ void irods::s3::actions::handle_headobject(
 				std::to_string(irods::experimental::filesystem::client::data_object_size(conn, path));
 			response.insert(beast::http::field::content_length, length_field);
 
+			// Set ETag to path
+			response.insert("ETag", path.c_str());
+
 			auto last_write_time__time_point = irods::experimental::filesystem::client::last_write_time(conn, path);
 			std::time_t last_write_time__time_t = std::chrono::system_clock::to_time_t(last_write_time__time_point);
 			std::string last_write_time__str =
