@@ -381,7 +381,9 @@ void irods::s3::actions::handle_putobject(
 	// have to parse chunks ourselves.
 	bool special_chunked_header = false;
 	auto header = parser_message.find("x-Amz-Content-Sha256");
-	if (header != parser_message.end() && (header->value() == "STREAMING-AWS4-HMAC-SHA256-PAYLOAD" || header->value() == "STREAMING-UNSIGNED-PAYLOAD-TRAILER")) {
+	if (header != parser_message.end() && (header->value() == "STREAMING-AWS4-HMAC-SHA256-PAYLOAD" ||
+	                                       header->value() == "STREAMING-UNSIGNED-PAYLOAD-TRAILER"))
+	{
 		special_chunked_header = true;
 	}
 	logging::debug("{} special_chunk_header: {}", __func__, special_chunked_header);
@@ -1000,8 +1002,10 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 					}
 					break;
 				}
-                case parsing_state::trailer: {
-					if (!parser->is_done() && (parsing_buffer_string.size() == 0 || (parsing_buffer_string.size() == 1 && parsing_buffer_string[0] == '\r'))) {
+				case parsing_state::trailer: {
+					if (!parser->is_done() && (parsing_buffer_string.size() == 0 ||
+					                           (parsing_buffer_string.size() == 1 && parsing_buffer_string[0] == '\r')))
+					{
 						// we don't have enough bytes to read a trailer or "\r\n"
 						// but there are more bytes to be read
 						need_more = true;
@@ -1009,35 +1013,36 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 					}
 
 					size_t newline_location = parsing_buffer_string.find("\r\n");
-                    // No newline implies incomplete trailer; fetch more bytes or fail
-                    if(std::string::npos == newline_location) {
-                        if(!parser->is_done()) {
-                            need_more = true;
-                        } else {
-                            logging::error("{}: Invalid chunk end sequence", func);
-                            current_state = parsing_state::parsing_error;
-                        }
-                        break;
-                    }
-                    // No more trailers; move to end
-                    if(0 == newline_location) {
-                        current_state = parsing_state::end_of_chunk;
-                        break;
-                    }
+					// No newline implies incomplete trailer; fetch more bytes or fail
+					if (std::string::npos == newline_location) {
+						if (!parser->is_done()) {
+							need_more = true;
+						}
+						else {
+							logging::error("{}: Invalid chunk end sequence", func);
+							current_state = parsing_state::parsing_error;
+						}
+						break;
+					}
+					// No more trailers; move to end
+					if (0 == newline_location) {
+						current_state = parsing_state::end_of_chunk;
+						break;
+					}
 
-                    // TODO: Handle trailer elements here. For now, skip until end of trailer.
-                    parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
-                    break;
-                }
+					// TODO: Handle trailer elements here. For now, skip until end of trailer.
+					parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
+					break;
+				}
 				case parsing_state::end_of_chunk: {
-                    // remove \r\n and go to next chunk
-                    parsing_buffer_string = parsing_buffer_string.substr(2);
-                    if (chunk_size == 0) {
-                        current_state = parsing_state::parsing_done;
-                    }
-                    else {
-                        current_state = parsing_state::header_begin;
-                    }
+					// remove \r\n and go to next chunk
+					parsing_buffer_string = parsing_buffer_string.substr(2);
+					if (chunk_size == 0) {
+						current_state = parsing_state::parsing_done;
+					}
+					else {
+						current_state = parsing_state::header_begin;
+					}
 					break;
 				}
 				default:
