@@ -150,7 +150,7 @@ class CopyObject_Test(unittest.TestCase):
         try:
             utility.make_arbitrary_file(put_filename, 100*1024)
             command.assert_command(f'iput {put_filename} {self.bucket_irods_path}/{put_filename}')
-            command.assert_command(f'aws --debug --profile s3_api_alice_nomultipart --endpoint-url {self.s3_api_url} '
+            command.assert_command(f'aws --profile s3_api_alice_nomultipart --endpoint-url {self.s3_api_url} '
                     f's3 cp s3://{self.bucket_name}/{put_filename} s3://{self.bucket_name}/{copy_filename}',
                     'STDOUT_SINGLELINE',
                     f'copy: s3://{self.bucket_name}/{put_filename} to s3://{self.bucket_name}/{copy_filename}')
