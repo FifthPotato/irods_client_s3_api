@@ -900,15 +900,15 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 
 							if (hex_digits_parsed == chunk_size_str.length()) {
 								if (chunk_size == 0) {
-                                    // Special case: if chunk size is 0, 
-                                    // \r\n signals the end-of-chunk, not end-of-header
-                                    // So, do not eat up \r\n
-                                    parsing_buffer_string = parsing_buffer_string.substr(newline_location);
+									// Special case: if chunk size is 0,
+									// \r\n signals the end-of-chunk, not end-of-header
+									// So, do not eat up \r\n
+									parsing_buffer_string = parsing_buffer_string.substr(newline_location);
 									current_state = parsing_state::end_of_chunk;
 								}
 								else {
-                                    // Eat up bytes including end-of-header \r\n if body is present.
-                                    parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
+									// Eat up bytes including end-of-header \r\n if body is present.
+									parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 									current_state = parsing_state::body;
 								}
 							}
@@ -954,16 +954,15 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 
 					if (newline_location != std::string::npos) {
 						if (chunk_size == 0) {
-                            parsing_buffer_string = parsing_buffer_string.substr(newline_location);
-                            // Special case: if body size is 0, the \r\n signals the end of chunk, not the end of header
+							parsing_buffer_string = parsing_buffer_string.substr(newline_location);
+							// Special case: if body size is 0, the \r\n signals the end of chunk, not the end of header
 							current_state = parsing_state::end_of_chunk;
 						}
 						else {
-                            // set string to after the \r\n
-                            parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
+							// set string to after the \r\n
+							parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 							current_state = parsing_state::body;
 						}
-
 					}
 					else if (!parser->is_done()) {
 						need_more = true;
