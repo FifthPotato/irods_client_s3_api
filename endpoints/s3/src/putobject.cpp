@@ -82,8 +82,8 @@ namespace
 		header_begin,
 		header_continue,
 		body,
-		trailer,
 		end_of_chunk,
+		trailer,
 		parsing_done,
 		parsing_error
 	};
@@ -899,12 +899,16 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 							}
 
 							if (hex_digits_parsed == chunk_size_str.length()) {
-								// eat the bytes up to and including \r\n
-								parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 								if (chunk_size == 0) {
+                                    // Special case: if chunk size is 0, 
+                                    // \r\n signals the end-of-chunk, not end-of-header
+                                    // So, do not eat up \r\n
+                                    parsing_buffer_string = parsing_buffer_string.substr(newline_location);
 									current_state = parsing_state::end_of_chunk;
 								}
 								else {
+                                    // Eat up bytes including end-of-header \r\n if body is present.
+                                    parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 									current_state = parsing_state::body;
 								}
 							}
@@ -948,15 +952,18 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 					// move beyond the newline
 					size_t newline_location = parsing_buffer_string.find("\r\n");
 
-					// set string to after the \r\n
 					if (newline_location != std::string::npos) {
-						parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 						if (chunk_size == 0) {
+                            parsing_buffer_string = parsing_buffer_string.substr(newline_location);
+                            // Special case: if body size is 0, the \r\n signals the end of chunk, not the end of header
 							current_state = parsing_state::end_of_chunk;
 						}
 						else {
+                            // set string to after the \r\n
+                            parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 							current_state = parsing_state::body;
 						}
+
 					}
 					else if (!parser->is_done()) {
 						need_more = true;
@@ -993,7 +1000,7 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 
 						// reset string stream and set it to after the \r\n
 						parsing_buffer_string = parsing_buffer_string.substr(chunk_size);
-						current_state = parsing_state::trailer;
+						current_state = parsing_state::end_of_chunk;
 					}
 					else {
 						// Note to save memory we could stream the bytes we have, decrease
@@ -1002,46 +1009,61 @@ void manually_parse_chunked_body_write_to_irods_in_background(
 					}
 					break;
 				}
-				case parsing_state::trailer: {
-					if (!parser->is_done() && (parsing_buffer_string.size() == 0 ||
-					                           (parsing_buffer_string.size() == 1 && parsing_buffer_string[0] == '\r')))
-					{
-						// we don't have enough bytes to read a trailer or "\r\n"
+				case parsing_state::end_of_chunk: {
+					// If the size of parsing_buffer_string is just one and consists of "\r"
+					// then we need to get more bytes.
+					if (!parser->is_done() && parsing_buffer_string.size() == 1 && parsing_buffer_string[0] == '\r') {
+						// we don't have enough bytes to read the expected "\r\n"
+						// but there are more bytes to be read
+						need_more = true;
+						break;
+					}
+
+					// If the size is 0 then we need to get more bytes.
+					if (!parser->is_done() && parsing_buffer_string.size() == 0) {
+						// we don't have enough bytes to read the expected "\r\n"
 						// but there are more bytes to be read
 						need_more = true;
 						break;
 					}
 
 					size_t newline_location = parsing_buffer_string.find("\r\n");
-					// No newline implies incomplete trailer; fetch more bytes or fail
+					if (newline_location != 0) {
+						logging::error("{}: Invalid chunk end sequence [{}]", func, parsing_buffer_string);
+						current_state = parsing_state::parsing_error;
+					}
+					else {
+						// remove \r\n and go to next chunk
+						parsing_buffer_string = parsing_buffer_string.substr(2);
+						if (chunk_size == 0) {
+							current_state = parsing_state::trailer;
+						}
+						else {
+							current_state = parsing_state::header_begin;
+						}
+					}
+					break;
+				}
+				case parsing_state::trailer: {
+					size_t newline_location = parsing_buffer_string.find("\r\n");
 					if (std::string::npos == newline_location) {
 						if (!parser->is_done()) {
+							// No newline means no trailer line; get more bytes
 							need_more = true;
 						}
 						else {
-							logging::error("{}: Invalid chunk end sequence", func);
+							logging::error("{}: Malformed trailer", func);
 							current_state = parsing_state::parsing_error;
 						}
-						break;
 					}
-					// No more trailers; move to end
-					if (0 == newline_location) {
-						current_state = parsing_state::end_of_chunk;
-						break;
-					}
-
-					// TODO: Handle trailer elements here. For now, skip until end of trailer.
-					parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
-					break;
-				}
-				case parsing_state::end_of_chunk: {
-					// remove \r\n and go to next chunk
-					parsing_buffer_string = parsing_buffer_string.substr(2);
-					if (chunk_size == 0) {
+					else if (0 == newline_location) {
+						// Empty trailer means end of trailer section.
+						parsing_buffer_string = parsing_buffer_string.substr(2);
 						current_state = parsing_state::parsing_done;
 					}
 					else {
-						current_state = parsing_state::header_begin;
+						// TODO: Handle trailer. Ignoring for now.
+						parsing_buffer_string = parsing_buffer_string.substr(newline_location + 2);
 					}
 					break;
 				}
